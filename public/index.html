@@ -1463,7 +1463,7 @@ function matchTeamCrest(m,clubId,size){
 // football nations aren't real ISO codes on their own, so they share the UK's flag, same as before.
 var COUNTRIES = [
   ["Afghanistan","AF"],["Albania","AL"],["Algeria","DZ"],["Andorra","AD"],["Angola","AO"],
-  ["Antigua and Barbuda","AG"],["Argentina","AR"],["Armenia","AM"],["Australia","AU"],["Austria","AT"],
+  ["Antigua and Barbuda","AG"],["Argentina","AR"],["Armenia","AM"],["Aruba","AW"],["Australia","AU"],["Austria","AT"],
   ["Azerbaijan","AZ"],["Bahamas","BS"],["Bahrain","BH"],["Bangladesh","BD"],["Barbados","BB"],
   ["Belarus","BY"],["Belgium","BE"],["Belize","BZ"],["Benin","BJ"],["Bhutan","BT"],
   ["Bolivia","BO"],["Bosnia and Herzegovina","BA"],["Botswana","BW"],["Brazil","BR"],["Brunei","BN"],
@@ -1487,7 +1487,7 @@ var COUNTRIES = [
   ["Mauritania","MR"],["Mauritius","MU"],["Mexico","MX"],["Micronesia","FM"],["Moldova","MD"],
   ["Monaco","MC"],["Mongolia","MN"],["Montenegro","ME"],["Morocco","MA"],["Mozambique","MZ"],
   ["Myanmar","MM"],["Namibia","NA"],["Nauru","NR"],["Nepal","NP"],["Netherlands","NL"],
-  ["New Zealand","NZ"],["Nicaragua","NI"],["Niger","NE"],["Nigeria","NG"],["North Korea","KP"],
+  ["New Caledonia","NC"],["New Zealand","NZ"],["Nicaragua","NI"],["Niger","NE"],["Nigeria","NG"],["North Korea","KP"],
   ["North Macedonia","MK"],["Northern Ireland","GB"],["Norway","NO"],["Oman","OM"],["Pakistan","PK"],
   ["Palau","PW"],["Palestine","PS"],["Panama","PA"],["Papua New Guinea","PG"],["Paraguay","PY"],
   ["Peru","PE"],["Philippines","PH"],["Poland","PL"],["Portugal","PT"],["Qatar","QA"],
@@ -1511,12 +1511,29 @@ function flagFromIsoCode(code){
   if(!code || code.length!==2) return "";
   return String.fromCodePoint(127397+code.toUpperCase().charCodeAt(0),127397+code.toUpperCase().charCodeAt(1));
 }
+// Miguel (23/11/2026): "Cote D'Ivoire está sem simbolo na app" — the FIFA U17 World Cup fixtures
+// import spelled it "Côte d'Ivoire", which doesn't match our COUNTRIES list's "Ivory Coast", so the
+// flag lookup below silently failed and fell back to a plain initials circle. Rather than chase every
+// future import's own spelling, map the alternate names we've actually hit onto the COUNTRIES entry
+// they mean — keyed lowercase, checked only after an exact/case-insensitive match on COUNTRIES itself.
+var COUNTRY_NAME_ALIASES = {
+  "côte d'ivoire":"Ivory Coast", "cote d'ivoire":"Ivory Coast", "cote d’ivoire":"Ivory Coast",
+  "korea republic":"South Korea", "republic of korea":"South Korea", "korea dpr":"North Korea",
+  "china pr":"China", "chinese taipei":"Taiwan",
+  "republic of ireland":"Ireland",
+  "cabo verde":"Cape Verde", "czechia":"Czech Republic",
+  "united states":"USA", "united states of america":"USA"
+};
 function flagForNationality(nat){
   if(!nat) return "";
   var code = COUNTRY_CODE_BY_NAME[nat];
   if(!code){
     var key = Object.keys(COUNTRY_CODE_BY_NAME).find(function(k){ return k.toLowerCase()===String(nat).trim().toLowerCase(); });
     code = key ? COUNTRY_CODE_BY_NAME[key] : null;
+  }
+  if(!code){
+    var canonical = COUNTRY_NAME_ALIASES[String(nat).trim().toLowerCase()];
+    if(canonical) code = COUNTRY_CODE_BY_NAME[canonical];
   }
   return code ? flagFromIsoCode(code) : "";
 }
@@ -6553,10 +6570,97 @@ function autoFillKnownLineup(m,clubId){
   });
   return added>0;
 }
+// National-team counterpart to autoFillKnownLineup. A player's PERMANENT clubId is never set to
+// the country pseudo-club id for an NT match (see createPlayerMinimal's isNationalTeam branch —
+// realClubId is always "" there), so autoFillKnownLineup's p.clubId===clubId roster filter can
+// never match anyone for an NT fixture; it just quietly returns false for these. "Known" for a
+// national team instead means: flagged as a Player of Interest in an EARLIER match of this SAME
+// competition for this SAME country — Miguel (26/11/2026): "Nos jogos da U17 World Cup, já
+// adicionei varias jogadores às seleções. Tal como nos jogos dos clubes, adiciona os players of
+// interest à lineup dos seguintes jogos das seleções nesta competição." Scoped to m.competition
+// (not every NT match ever) because a World Cup POI flag is about tracking a prospect through
+// THIS tournament specifically, not forever. Carried-forward entries start unflagged
+// (playerOfInterest:false), same as the club version — Miguel (26/11/2026): "Não precisam de
+// ficar marcados com a estrela de player of interest nos restantes jogos." The POI flag drives
+// which match this one's lineup gets pulled from, but isn't itself copied forward into it.
+function autoFillKnownLineupNT(m,clubId){
+  if(!m || !clubId || !isNationalTeamCompetition(m.competition)) return false;
+  m.autoFilledPlayerIds = m.autoFilledPlayerIds || {};
+  var ageGroup = matchAgeGroup(m);
+  if(!ageGroup) return false;
+  var formationKey = formationKeyFor(m,clubId);
+  var slots = FORMATIONS[formationKey];
+  var already = matchLineup(m.id,clubId);
+  var alreadyPlayerIds = {}, occupiedStarterSlots = {};
+  already.forEach(function(mp){
+    alreadyPlayerIds[mp.playerId] = true;
+    if(mp.lineupStatus!=="Substitute" && typeof mp.slotIndex==="number") occupiedStarterSlots[mp.slotIndex]=true;
+  });
+  // For every player ever flagged Player of Interest for this country in an earlier match of this
+  // same competition, keep only their most recent such appearance (by match date) — gives us the
+  // position they were tracked in to place them here.
+  var latestByPlayer = {};
+  DB.matchPlayers.forEach(function(mp){
+    if(mp.clubId!==clubId || !mp.playerOfInterest || mp.matchId===m.id) return;
+    var other = matchById(mp.matchId);
+    if(!other || other.competition!==m.competition) return;
+    var existing = latestByPlayer[mp.playerId];
+    if(!existing || String(other.date||"")>String(existing.date||"")) latestByPlayer[mp.playerId]={mp:mp,date:other.date};
+  });
+  var candidates = [];
+  Object.keys(latestByPlayer).forEach(function(playerId){
+    if(alreadyPlayerIds[playerId] || m.autoFilledPlayerIds[playerId]) return;
+    var p = playerById(playerId);
+    if(!p) return;
+    var pos = latestByPlayer[playerId].mp.position || p.firstPosition;
+    if(!pos) return;
+    candidates.push({player:p,pos:pos});
+  });
+  if(!candidates.length) return false;
+  var groups = {};
+  candidates.forEach(function(c){
+    var idxs = targetSlotIndicesForPosition(formationKey,slots,c.pos);
+    if(!idxs.length) return; // no matching slot in this formation — skip rather than force a guess
+    var key = idxs.join(",");
+    (groups[key] = groups[key]||{slotIdxs:idxs,entries:[]}).entries.push(c);
+  });
+  var added = 0;
+  Object.keys(groups).forEach(function(key){
+    var g = groups[key];
+    // Best Potential becomes the starter; the rest queue up as substitutes on the same slot,
+    // best-to-worst — same convention as autoFillKnownLineup.
+    g.entries.sort(function(a,b){
+      return (GRADE_RANK[normalizeGrade(b.player.currentPotential)]||0)-(GRADE_RANK[normalizeGrade(a.player.currentPotential)]||0);
+    });
+    var openSlots = g.slotIdxs.filter(function(i){ return !occupiedStarterSlots[i]; });
+    var subAnchor = openSlots.length ? openSlots[0] : g.slotIdxs[0];
+    var starterCount = 0;
+    g.entries.forEach(function(c){
+      var p = c.player;
+      var isStarter = starterCount < openSlots.length;
+      var slotIndex = isStarter ? openSlots[starterCount] : subAnchor;
+      if(isStarter){ occupiedStarterSlots[slotIndex]=true; starterCount++; }
+      DB.matchPlayers.push({
+        id:uid("mp"), matchId:m.id, playerId:p.id, clubId:clubId,
+        // true: this is a national-team match, so the suggested number is the player's NT number
+        // at this escalão, never a club one (same NT/club split as autoFillKnownLineup).
+        shirtNumber:lastKnownShirtNumber(p.id,ageGroup,true), position:c.pos, position2:p.secondPosition||"", slotIndex:slotIndex,
+        lineupStatus:isStarter?"Starting XI":"Substitute", matchCharacteristics:"",
+        playerOfInterest:false, interestNote:"", interestPriority:"",
+        replacedPlayerId:"", subMinute:"", createdAt:nowISO()
+      });
+      m.autoFilledPlayerIds[p.id] = true;
+      added++;
+    });
+  });
+  return added>0;
+}
 function ensureAutoLineup(m){
   var a = autoFillKnownLineup(m,m.homeClubId);
   var b = autoFillKnownLineup(m,m.awayClubId);
-  if(a||b){ saveLocalFallback(); queueServerSave(); }
+  var c = autoFillKnownLineupNT(m,m.homeClubId);
+  var d = autoFillKnownLineupNT(m,m.awayClubId);
+  if(a||b||c||d){ saveLocalFallback(); queueServerSave(); }
 }
 // Does this lineup entry carry any information beyond number/position/name — characteristics,
 // a note, or a graded match evaluation? Shown as a small asterisk on the jersey (any player,
