@@ -3437,7 +3437,9 @@ function pageDashboard(){
   var matchesToWatch = DB.matches.filter(function(m){return m.status==="To Watch"||m.status==="Scheduled";}).length;
   var matchesWatched = DB.matches.filter(function(m){return m.status==="Watched"||m.status==="Partially Watched";}).length;
   var playersObserved = new Set(DB.matchPlayers.map(function(mp){return mp.playerId;})).size;
-  var playersOfInterestCount = new Set(DB.matchPlayers.filter(function(mp){return mp.playerOfInterest;}).map(function(mp){return mp.playerId;})).size;
+  // "HP" = High Potential — Miguel (26/11/2026): players evaluated with a current Potential grade
+  // of A or B+ (the top two of GRADE_RANK).
+  var hpPlayersCount = visiblePlayers().filter(function(p){ var g=normalizeGrade(p.currentPotential); return g==="A"||g==="B+"; }).length;
   var totalEvaluations = DB.evaluations.length;
 
   // Sorted by the day it'll actually be watched (agendaDateOf) — the real match date for LIVE/TV,
@@ -3467,12 +3469,12 @@ function pageDashboard(){
     '<div class="dash-header-actions"><a class="btn" href="#/matches/new">'+ic("addmatch")+' Add Match</a><a class="btn btn-primary" href="#/players/new">'+ic("addplayer")+' Add Player</a></div></div>';
 
   html += '<div class="stat-grid">'+
-    statTile(totalPlayers,"Total Players")+
     statTile(totalMatches,"Total Matches")+
-    statTile(matchesToWatch,"Matches To Watch")+
     statTile(matchesWatched,"Matches Watched")+
-    statTile(playersObserved,"Players Observed")+
-    statTile(playersOfInterestCount,"Players of Interest")+
+    statTile(matchesToWatch,"Matches To Watch")+
+    statTile(playersObserved,"Registered Players")+
+    statTile(totalPlayers,"Total Players")+
+    statTile(hpPlayersCount,"HP Players")+
     statTile(totalEvaluations,"Total Evaluations")+
   '</div>';
 
