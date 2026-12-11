@@ -1424,13 +1424,40 @@ var SAFF_CLUB_LOGOS = {
   "ajial academy":"saffteamsmall1708326647.png",
   "al mowtwa":"saffteamsmallgqecx1728034935.png",
   "neom":"saffteamsmallk3HfI1736767098.png",
-  "al shary":"saffteamsmallhvppI1727623671.png"
+  "al shary":"saffteamsmallhvppI1727623671.png",
+  // U14 League (SAFF Championships live-388) clubs added Dec 2026. These come from a different
+  // SAFF endpoint (api.saff.sa/getPhoto?idClub=...) than the uploadcenter filenames above, so the
+  // values here are full URLs rather than filenames — knownClubLogo() below detects that and uses
+  // them as-is instead of prefixing SAFF_LOGO_BASE. Several name variants are listed per club since
+  // the exact club name used when these are promoted from fixtures into real club records isn't
+  // known yet (e.g. "Al-Mutawa Club" could end up stored as "Al Mutawa" or "Al-Mutawa Club").
+  "alawel academy":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1h%2BAcRRqMuqSgin3ANLrIiI%3D",
+  "alawel":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1h%2BAcRRqMuqSgin3ANLrIiI%3D",
+  "assist academy":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1uSglbvGVjk6ohXW7Djfwog%3D",
+  "assist":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1uSglbvGVjk6ohXW7Djfwog%3D",
+  "albjadyah club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1rYsV7PyTMS6SeKzucG6Deg6Vbk7xDuXuQEYstkvUyGa",
+  "al bjadyah club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1rYsV7PyTMS6SeKzucG6Deg6Vbk7xDuXuQEYstkvUyGa",
+  "albjadyah":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1rYsV7PyTMS6SeKzucG6Deg6Vbk7xDuXuQEYstkvUyGa",
+  "al bjadyah":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1rYsV7PyTMS6SeKzucG6Deg6Vbk7xDuXuQEYstkvUyGa",
+  "bjadyah":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1rYsV7PyTMS6SeKzucG6Deg6Vbk7xDuXuQEYstkvUyGa",
+  "alnsoor althahabya":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qSIDG2gtr8%2B3XVw044uWP8%3D",
+  "al nsoor al thahabya":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qSIDG2gtr8%2B3XVw044uWP8%3D",
+  "almutawa club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qkDbjsydK%2FuzK12bWu8seo6Vbk7xDuXuQEYstkvUyGa",
+  "al mutawa club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qkDbjsydK%2FuzK12bWu8seo6Vbk7xDuXuQEYstkvUyGa",
+  "almutawa":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qkDbjsydK%2FuzK12bWu8seo6Vbk7xDuXuQEYstkvUyGa",
+  "al mutawa":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1qkDbjsydK%2FuzK12bWu8seo6Vbk7xDuXuQEYstkvUyGa",
+  "legends club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1m5yy3bIibQvhnfaVG8fmYE%3D",
+  "legends":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1m5yy3bIibQvhnfaVG8fmYE%3D",
+  "leopard club":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1uMK8qRcUMPMSqMhFQe4EKY%3D",
+  "leopard":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1uMK8qRcUMPMSqMhFQe4EKY%3D",
+  "shankal":"https://api.saff.sa/getPhoto?idClub=1QmfBvQOzllBNsawXPvg1ox3Qk7mlweVyX4P0jCs0XE%3D"
 };
 function knownClubLogo(name,size){
   if(!name) return null;
   var file = SAFF_CLUB_LOGOS[normName(name)];
   if(!file) return null;
-  return '<img class="crest" style="width:'+size+'px;height:'+size+'px;object-fit:contain;background:#fff" src="'+escAttr(SAFF_LOGO_BASE+file)+'" onerror="this.outerHTML=window.__tlCrestFallback('+"'"+esc(name)+"'"+','+size+')">';
+  var src = /^https?:\/\//i.test(file) ? file : (SAFF_LOGO_BASE+file);
+  return '<img class="crest" style="width:'+size+'px;height:'+size+'px;object-fit:contain;background:#fff" src="'+escAttr(src)+'" onerror="this.outerHTML=window.__tlCrestFallback('+"'"+esc(name)+"'"+','+size+')">';
 }
 function crestHtml(club,size){
   size=size||28;
