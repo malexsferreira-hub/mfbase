@@ -1425,6 +1425,25 @@ var SAFF_CLUB_LOGOS = {
   "al mowtwa":"saffteamsmallgqecx1728034935.png",
   "neom":"saffteamsmallk3HfI1736767098.png",
   "al shary":"saffteamsmallhvppI1727623671.png",
+  // Raw-suffix aliases for major clubs: when a club already in this map gets re-created as a
+  // SEPARATE club record using the literal SAFF fixture name (e.g. "Al-Riyadh SC" instead of
+  // reusing the existing "Al Riyadh" club), normName() produces a different string ("alriyadh
+  // sc" vs "al riyadh") that doesn't match the canonical key above, so the crest silently fell
+  // back to initials. Found Dec 2026 when Miguel added a "League U14" match using a brand-new
+  // "Al-Riyadh SC" club instead of the existing Al Riyadh record. These aliases make the crest
+  // resolve either way; the underlying duplicate club record is a separate data issue (see commit
+  // message / conversation with Miguel about whether to merge it into the canonical club).
+  "alriyadh sc":"saffteamsmall1581536401.png",
+  "al riyadh sc":"saffteamsmall1581536401.png",
+  "alnassr fc":"saffteamsmallfkCLO1747742996.png",
+  "al nassr fc":"saffteamsmallfkCLO1747742996.png",
+  "alhilal sfc":"saffteamsmall1661266882.png",
+  "al hilal sfc":"saffteamsmall1661266882.png",
+  "alshabab fc":"saffteamsmall1629064138.png",
+  "al shabab fc":"saffteamsmall1629064138.png",
+  "aldiriyah club":"saffteamsmallOrZip1757757661.png",
+  "al diriyah club":"saffteamsmallOrZip1757757661.png",
+  "fao club":"saffteamsmall1566374449.png",
   // U14 League (SAFF Championships live-388) clubs added Dec 2026. These come from a different
   // SAFF endpoint (api.saff.sa/getPhoto?idClub=...) than the uploadcenter filenames above, so the
   // values here are full URLs rather than filenames — knownClubLogo() below detects that and uses
